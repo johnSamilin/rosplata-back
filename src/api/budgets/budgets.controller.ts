@@ -14,7 +14,8 @@ import {
 } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport/dist';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { Response, Request } from 'express';
+import { Response } from 'express';
+import { AuthenticatedRequest } from '../users/auth-user';
 import { Budgets, BudgetsShort } from '../models/Budgets';
 import { PARTICIPANT_STATUSES } from '../models/Participants';
 import { BudgetsService } from './budgets.service';
@@ -31,15 +32,13 @@ export class BudgetsController {
   constructor(private budgetsService: BudgetsService) {}
 
   @Get('')
-  async list(@Req() req: Request) {
-    // @ts-ignore
+  async list(@Req() req: AuthenticatedRequest) {
     const user = req.user;
     return await this.budgetsService.getAll(user.uid);
   }
 
   @Get(':id')
-  async findOne(@Param('id') id, @Req() req: Request) {
-    // @ts-ignore
+  async findOne(@Param('id') id, @Req() req: AuthenticatedRequest) {
     const user = req.user;
     const budgetModel = await this.budgetsService.get(id);
     let currentUserStatus = PARTICIPANT_STATUSES.UNKNOWN;
@@ -68,8 +67,7 @@ export class BudgetsController {
           type: budgetModel.type,
           currency: budgetModel.currency,
           sum: budgetModel.transactions.reduce((acc, t) => {
-            //@ts-ignore
-            acc += parseFloat(t.amount);
+            acc += parseFloat(String(t.amount));
             return acc;
           }, 0),
         };
@@ -80,8 +78,11 @@ export class BudgetsController {
 
   @Put('')
   @UseInterceptors(FileInterceptor('body'))
-  async create(@Body() body, @Res() res: Response, @Req() req: Request) {
-    // @ts-ignore
+  async create(
+    @Body() body,
+    @Res() res: Response,
+    @Req() req: AuthenticatedRequest,
+  ) {
     const user = req.user;
     if (!body.name || body.name.length < 3 || body.name.length > 20) {
       res.status(HttpStatus.BAD_REQUEST).send({
@@ -111,9 +112,8 @@ export class BudgetsController {
   async sendParticipationRequest(
     @Param('id') id,
     @Res() res: Response,
-    @Req() req: Request,
+    @Req() req: AuthenticatedRequest,
   ) {
-    // @ts-ignore
     const user = req.user;
     const budget = await this.budgetsService.get(id);
     const currentUserStatus =
@@ -139,9 +139,8 @@ export class BudgetsController {
   async acceptInvite(
     @Param('id') id,
     @Res() res: Response,
-    @Req() req: Request,
+    @Req() req: AuthenticatedRequest,
   ) {
-    // @ts-ignore
     const user = req.user;
     const budget = await this.budgetsService.get(id);
     const currentUserStatus =
@@ -171,9 +170,8 @@ export class BudgetsController {
   async declineInvite(
     @Param('id') id,
     @Res() res: Response,
-    @Req() req: Request,
+    @Req() req: AuthenticatedRequest,
   ) {
-    // @ts-ignore
     const user = req.user;
     const budget = await this.budgetsService.get(id);
     const currentUserStatus =
@@ -207,9 +205,8 @@ export class BudgetsController {
     @Param('participantId') participantId,
     @Body() body,
     @Res() res: Response,
-    @Req() req: Request,
+    @Req() req: AuthenticatedRequest,
   ) {
-    // @ts-ignore
     const user = req.user;
     const budget = await this.budgetsService.get(budgetId);
     if (user.uid !== budget.userId) {
@@ -234,9 +231,8 @@ export class BudgetsController {
     @Param('id') budgetId,
     @Body() body,
     @Res() res: Response,
-    @Req() req: Request,
+    @Req() req: AuthenticatedRequest,
   ) {
-    // @ts-ignore
     const user = req.user;
     const budget = await this.budgetsService.get(budgetId);
     if (user.uid !== budget.userId) {

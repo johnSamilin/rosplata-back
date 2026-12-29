@@ -13,8 +13,9 @@ import {
 } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { Response, Request } from 'express';
+import { Response } from 'express';
 import { filterXSS } from 'xss';
+import { AuthenticatedRequest } from '../users/auth-user';
 import { TransactionsService } from './transactions.service';
 
 @Controller('api/transactions')
@@ -23,16 +24,21 @@ export class TransactionsController {
   constructor(private transactionsService: TransactionsService) {}
 
   @Get(':budgetId')
-  async findAllByBudget(@Param('budgetId') budgetId, @Req() req: Request) {
-    // @ts-ignore
+  async findAllByBudget(
+    @Param('budgetId') budgetId,
+    @Req() req: AuthenticatedRequest,
+  ) {
     const user = req.user;
     return await this.transactionsService.getAllByBudget(budgetId, user.uid);
   }
 
   @Post('')
   @UseInterceptors(FileInterceptor('body'))
-  async create(@Body() body, @Res() res: Response, @Req() req: Request) {
-    // @ts-ignore
+  async create(
+    @Body() body,
+    @Res() res: Response,
+    @Req() req: AuthenticatedRequest,
+  ) {
     const user = req.user;
     const amount = parseFloat(body.amount);
     const budgetId = body.budgetId;
@@ -66,16 +72,15 @@ export class TransactionsController {
 
   @Delete(':transactionId')
   async delete(
-    @Req() req: Request,
+    @Req() req: AuthenticatedRequest,
     @Res() res: Response,
     @Param('transactionId') id,
   ) {
-    // @ts-ignore
     const user = req.user;
     const [rowsCount] = await this.transactionsService.changeDeletionStatus(
       id,
       user.uid,
-      true
+      true,
     );
     if (rowsCount === 0) {
       res
@@ -88,16 +93,15 @@ export class TransactionsController {
 
   @Post(':transactionId/restore')
   async restore(
-    @Req() req: Request,
+    @Req() req: AuthenticatedRequest,
     @Res() res: Response,
     @Param('transactionId') id,
   ) {
-    // @ts-ignore
     const user = req.user;
     const [rowsCount] = await this.transactionsService.changeDeletionStatus(
       id,
       user.uid,
-      false
+      false,
     );
     if (rowsCount === 0) {
       res

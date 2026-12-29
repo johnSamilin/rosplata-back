@@ -8,7 +8,8 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport/dist/auth.guard';
-import { Request, Response } from 'express';
+import { Response } from 'express';
+import { AuthenticatedRequest } from './auth-user';
 import { UsersService } from './users.service';
 import { supportedLangs } from 'src/langs';
 
@@ -18,9 +19,7 @@ export class UsersController {
   constructor(private usersService: UsersService) {}
 
   @Post('validate')
-  async auth(@Res() res: Response, @Req() req: Request) {
-    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-    // @ts-ignore
+  async auth(@Res() res: Response, @Req() req: AuthenticatedRequest) {
     const user = req.user;
     let lang;
     const cookieLang = req.cookies.lang;
@@ -50,10 +49,13 @@ export class UsersController {
     }
     return res.status(HttpStatus.OK).send({ lang: lang ?? 'en' });
   }
-  
+
   @Post('lang/:code')
-  async changeLang(@Param() param, @Res() res: Response, @Req() req: Request) {
-    // @ts-ignore
+  async changeLang(
+    @Param() param,
+    @Res() res: Response,
+    @Req() req: AuthenticatedRequest,
+  ) {
     const user = req.user;
     if (supportedLangs.includes(param.code)) {
       if (user) {

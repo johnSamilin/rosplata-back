@@ -3,6 +3,7 @@ import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { Strategy, ExtractJwt } from 'passport-firebase-jwt';
 import * as firebase from 'firebase-admin';
 import { CONFIG } from 'src/config';
+import { AuthUser } from './auth-user';
 
 // TODO: check for potential performance bottleneck (does it request smth from 3rd oparty?)
 @Injectable()
@@ -21,16 +22,16 @@ export class FirebaseAuthStrategy extends PassportStrategy(
     });
   }
 
-  async validate(token: string) {
+  async validate(token: string): Promise<AuthUser> {
     if (token === 'demoaccount') {
       return {
         uid: CONFIG.DEMO_UID,
       };
     }
-    const firebaseUser: any = await this.defaultApp
+    const firebaseUser: AuthUser = await this.defaultApp
       .auth()
       .verifyIdToken(token, true)
-      .catch((err) => {
+      .catch(() => {
         // console.log('Failed to check authentication', err);
         throw new UnauthorizedException("We don't know you. You have to login");
       });
